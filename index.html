@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SejutaCerita — Cinematic Audio Story Theater</title>
+
+    <link rel="icon" type="image/png" href="favicon.png">
+
+    <!-- Meta tag untuk thumbnail share medsos -->
+    <meta property="og:title" content="SejutaCerita — Cinematic Audio Story Theater">
+    <meta property="og:description" content="Jelajahi ribuan cerita interaktif lengkap dengan narasi streaming audio HLS dan ilustrasi sinematik.">
+    <meta property="og:image" content="cover.jpg">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://sejutacerita.id">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SejutaCerita — Cinematic Audio Story Theater">
+    <meta name="twitter:description" content="Jelajahi ribuan cerita interaktif lengkap dengan narasi streaming audio HLS dan ilustrasi sinematik.">
+    <meta name="twitter:image" content="cover.jpg">
+
+    <!-- Typography: Playfair Display (Editorial), Plus Jakarta Sans (Modern UI), Lora (Reading Prose) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="style.css">
+    <!-- Marked.js untuk Markdown & hls.js untuk streaming audio HLS (.m3u8) -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+</head>
+<body>
+    <!-- Ambient Animated Background Orbs -->
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+        <div class="ambient-orb orb-3"></div>
+        <div class="ambient-noise"></div>
+    </div>
+
+    <!-- Top Reading Progress Bar (visible in reader mode) -->
+    <div id="reading-progress-bar" class="reading-progress-bar" aria-hidden="true"></div>
+
+    <!-- Top Navigation Bar -->
+    <nav class="top-nav">
+        <div class="nav-inner">
+            <button id="brand-home-btn" class="brand-logo" type="button" title="Kembali ke Beranda">
+                <span class="brand-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z" fill="currentColor" stroke="none"/>
+                    </svg>
+                </span>
+                <span class="brand-text">
+                    <strong>SejutaCerita</strong>
+                    <small>AUDIO THEATER</small>
+                </span>
+            </button>
+
+            <div class="nav-search-wrap">
+                <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <path d="m21 21-4.35-4.35"></path>
+                </svg>
+                <input id="global-search-input" type="search" placeholder="Cari judul cerita atau kategori..." autocomplete="off" aria-label="Cari cerita">
+                <kbd class="search-kbd" title="Tekan / untuk mencari">/</kbd>
+                <button id="clear-search-btn" class="clear-search-btn hidden" type="button" aria-label="Hapus pencarian">&times;</button>
+            </div>
+
+            <div class="nav-actions">
+                <button id="nav-random-btn" class="btn-glass btn-random" type="button" title="Putar Cerita Acak">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="16 3 21 3 21 8"></polyline>
+                        <line x1="4" y1="20" x2="21" y2="3"></line>
+                        <polyline points="21 16 21 21 16 21"></polyline>
+                        <line x1="15" y1="15" x2="21" y2="21"></line>
+                        <line x1="4" y1="4" x2="9" y2="9"></line>
+                    </svg>
+                    <span>Acak</span>
+                </button>
+                <button id="nav-favorites-btn" class="btn-glass" type="button" title="Cerita Favorit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                    <span id="favorites-count-badge" class="nav-badge hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- Global Loading Overlay (Initial Metadata Load) -->
+    <div id="loading-indicator" class="global-loader hidden">
+        <div class="loader-card">
+            <div class="eq-loader" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p id="loading-text">Memuat perpustakaan cerita...</p>
+        </div>
+    </div>
+
+    <!-- ==================== VIEW 1: EXPLORE / DISCOVERY ==================== -->
+    <main id="explore-view" class="app-shell">
+        <!-- Spotlight Hero Banner -->
+        <section id="hero-spotlight" class="hero-spotlight">
+            <div class="hero-backdrop">
+                <img id="hero-bg-img" class="hero-bg-img hidden" alt="" aria-hidden="true">
+                <div class="hero-backdrop-gradient"></div>
+            </div>
+            <div class="hero-content">
+                <div class="hero-meta-row">
+                    <span class="hero-pill">
+                        <span class="pulse-dot"></span>
+                        SPOTLIGHT CERITA
+                    </span>
+                    <span id="hero-category-tag" class="hero-cat-tag">Memuat...</span>
+                </div>
+                <h1 id="hero-title" class="hero-title">Ribuan Cerita, Satu Teater Audio.</h1>
+                <p id="hero-subtitle" class="hero-subtitle">
+                    Nikmati koleksi kisah satir, absurd, dan reflektif dengan streaming audio HLS mulus dan ilustrasi bergaya lukisan.
+                </p>
+                <div class="hero-cta-row">
+                    <button id="hero-play-btn" class="btn-primary-glow" type="button" disabled>
+                        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                        <span>Baca &amp; Dengarkan</span>
+                    </button>
+                    <button id="hero-shuffle-btn" class="btn-glass-lg" type="button" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path>
+                            <path d="M21 3v5h-5"></path>
+                        </svg>
+                        <span>Ganti Spotlight</span>
+                    </button>
+                </div>
+                <div class="hero-stats">
+                    <div class="stat-item">
+                        <strong id="stat-total-stories">—</strong>
+                        <span>Cerita</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <strong id="stat-total-categories">—</strong>
+                        <span>Kategori</span>
+                    </div>
+                    <div class="stat-divider"></div>
+                    <div class="stat-item">
+                        <strong id="stat-total-parts">—</strong>
+                        <span>Babak Audio HLS</span>
+                    </div>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div id="hero-art-card" class="hero-art-card">
+                    <img id="hero-art-img" class="hero-art-img hidden" alt="Ilustrasi Spotlight">
+                    <div id="hero-art-fallback" class="hero-art-fallback">
+                        <span class="fallback-monogram">SC</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Tabs & Category Bar -->
+        <section class="discovery-controls">
+            <div class="view-tabs" role="tablist">
+                <button class="view-tab active" data-tab="all" role="tab" aria-selected="true" type="button">
+                    Jelajah Semua
+                </button>
+                <button class="view-tab" data-tab="recent" role="tab" aria-selected="false" type="button">
+                    Terakhir Didengar
+                </button>
+                <button class="view-tab" data-tab="favorites" role="tab" aria-selected="false" type="button">
+                    Favorit Saya
+                </button>
+            </div>
+
+            <div class="filter-bar">
+                <div class="category-chips-wrap">
+                    <div id="category-chips" class="category-chips" role="listbox" aria-label="Pilih Kategori">
+                        <!-- Diisi dinamis oleh script.js -->
+                    </div>
+                </div>
+                <div class="results-meta">
+                    <span id="results-count-label">Memuat koleksi...</span>
+                    <select id="sort-selector" class="mini-select" aria-label="Urutkan cerita">
+                        <option value="default">Urutan Bawaan</option>
+                        <option value="az">Judul A–Z</option>
+                        <option value="za">Judul Z–A</option>
+                        <option value="parts-desc">Babak Terbanyak</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Story Cards Grid -->
+        <section class="stories-section">
+            <div id="story-grid" class="story-grid">
+                <!-- Kartu cerita dirender secara bertahap (chunked) agar tetap 60fps -->
+            </div>
+
+            <div id="empty-state" class="empty-state hidden">
+                <div class="empty-icon" aria-hidden="true">✦</div>
+                <h3 id="empty-state-title">Tidak ada cerita yang cocok</h3>
+                <p id="empty-state-desc">Coba kata kunci lain atau pilih kategori berbeda.</p>
+                <button id="empty-reset-btn" class="btn-glass-lg" type="button">Tampilkan Semua Cerita</button>
+            </div>
+
+            <div id="load-more-wrap" class="load-more-wrap hidden">
+                <button id="load-more-btn" class="btn-glass-lg" type="button">
+                    Muat Lebih Banyak Cerita
+                </button>
+                <span id="load-more-info" class="load-more-info"></span>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== VIEW 2: CINEMATIC STORY READER ==================== -->
+    <section id="reader-view" class="reader-shell hidden">
+        <div class="reader-topbar">
+            <button id="back-to-explore-btn" class="btn-glass" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="19" y1="12" x2="5" y2="12"></line>
+                    <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+                <span>Kembali ke Jelajah</span>
+            </button>
+
+            <div class="reader-tools">
+                <button id="reader-favorite-btn" class="btn-icon-glass" type="button" title="Simpan ke Favorit" aria-label="Favorit">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+                    </svg>
+                </button>
+                <div class="font-size-group" title="Ukuran Huruf">
+                    <button id="font-dec-btn" class="btn-icon-glass" type="button" aria-label="Perkecil huruf">A-</button>
+                    <button id="font-inc-btn" class="btn-icon-glass" type="button" aria-label="Perbesar huruf">A+</button>
+                </div>
+                <button id="auto-scroll-btn" class="btn-glass active" type="button" title="Otomatis gulir ke babak yang diputar">
+                    <span>Auto-Scroll</span>
+                </button>
+                <button id="theater-mode-btn" class="btn-glass" type="button" title="Mode Fokus / Teater">
+                    <span>Fokus</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="reader-layout">
+            <!-- Chapter Sidebar -->
+            <aside id="chapter-sidebar" class="chapter-sidebar">
+                <div class="sidebar-header">
+                    <h3>Daftar Babak</h3>
+                    <span id="sidebar-part-count" class="sidebar-badge">0</span>
+                </div>
+                <ul id="chapter-list" class="chapter-list">
+                    <!-- Diisi dinamis -->
+                </ul>
+            </aside>
+
+            <!-- Main Story Content -->
+            <article class="reader-article">
+                <header id="reader-hero" class="reader-hero">
+                    <div id="reader-illustration-wrap" class="reader-illustration-wrap hidden">
+                        <img id="reader-illustration-blur" class="reader-illustration-blur" alt="" aria-hidden="true">
+                        <img id="reader-illustration-img" class="reader-illustration-img" alt="Ilustrasi Cerita" title="Klik untuk memperbesar">
+                        <button id="zoom-illustration-btn" class="zoom-badge" type="button" aria-label="Perbesar Ilustrasi">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="15 3 21 3 21 9"></polyline>
+                                <polyline points="9 21 3 21 3 15"></polyline>
+                                <line x1="21" y1="3" x2="14" y2="10"></line>
+                                <line x1="3" y1="21" x2="10" y2="14"></line>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="reader-meta">
+                        <span id="reader-category-pill" class="reader-cat-pill">Kategori</span>
+                        <span id="reader-stats-pill" class="reader-stats-pill">0 Babak</span>
+                    </div>
+                    <h1 id="reader-title" class="reader-title">Judul Cerita</h1>
+
+                    <div class="reader-cta-bar">
+                        <button id="reader-play-start-btn" class="btn-primary-glow" type="button">
+                            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                            <span>Putar Narasi Audio</span>
+                        </button>
+                        <button id="reader-next-random-btn" class="btn-glass" type="button">
+                            <span>Cerita Lainnya &rarr;</span>
+                        </button>
+                    </div>
+                </header>
+
+                <div id="status-message" class="status-banner hidden"></div>
+
+                <div id="story-display-container" class="story-display-container">
+                    <!-- Konten Markdown dirender di sini -->
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- ==================== LIGHTBOX MODAL FOR ILLUSTRATION ==================== -->
+    <div id="lightbox-modal" class="lightbox-modal hidden" role="dialog" aria-modal="true" aria-label="Pratinjau Ilustrasi">
+        <button id="lightbox-close-btn" class="lightbox-close" type="button" aria-label="Tutup">&times;</button>
+        <img id="lightbox-img" class="lightbox-img" alt="Ilustrasi Cerita Ukuran Penuh">
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+    </div>
+
+    <!-- ==================== PERSISTENT FLOATING GLASS AUDIO PLAYER ==================== -->
+    <footer id="player-section" class="dock-player hidden" aria-label="Pemutar Audio HLS">
+        <audio id="master-audio-player" preload="metadata"></audio>
+
+        <!-- Interactive Full-width Top Seek Bar -->
+        <div class="dock-progress-wrap">
+            <input id="audio-seek-bar" class="dock-seek-slider" type="range" min="0" max="100" value="0" step="0.1" aria-label="Posisi audio">
+        </div>
+
+        <div class="dock-inner">
+            <!-- Left: Track Info & Visualizer -->
+            <div class="dock-track-info">
+                <button id="dock-open-story-btn" class="dock-thumb-wrap" type="button" title="Buka cerita yang sedang diputar">
+                    <img id="dock-thumb-img" class="dock-thumb-img hidden" alt="">
+                    <div id="dock-thumb-fallback" class="dock-thumb-fallback">SC</div>
+                </button>
+                <div class="dock-meta">
+                    <div id="now-playing-info" class="dock-title">Siap memutar audio...</div>
+                    <div id="now-playing-sub" class="dock-sub">Pilih babak untuk mulai mendengarkan</div>
+                </div>
+                <canvas id="audio-visualizer" class="audio-visualizer" width="96" height="32" aria-hidden="true"></canvas>
+            </div>
+
+            <!-- Center: Playback Controls -->
+            <div class="dock-controls">
+                <button id="prev-button" class="dock-btn" type="button" title="Babak Sebelumnya (Shift+←)" aria-label="Babak Sebelumnya">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button id="rewind-button" class="dock-btn dock-btn-sm" type="button" title="Mundur 10 detik (←)" aria-label="Mundur 10 detik">
+                    <span>-10s</span>
+                </button>
+                <button id="play-pause-button" class="dock-play-btn" type="button" title="Putar / Jeda (Space)" aria-label="Putar atau Jeda">
+                    <svg id="icon-play" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                    <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+                </button>
+                <button id="forward-button" class="dock-btn dock-btn-sm" type="button" title="Maju 10 detik (→)" aria-label="Maju 10 detik">
+                    <span>+10s</span>
+                </button>
+                <button id="next-button" class="dock-btn" type="button" title="Babak Berikutnya (Shift+→)" aria-label="Babak Berikutnya">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+            </div>
+
+            <!-- Right: Time, Speed, Sleep Timer, Volume -->
+            <div class="dock-extras">
+                <div class="dock-time">
+                    <span id="audio-current-time">00:00</span>
+                    <span class="time-sep">/</span>
+                    <span id="audio-duration">00:00</span>
+                </div>
+
+                <button id="speed-button" class="dock-pill-btn" type="button" title="Kecepatan Narasi">1.0x</button>
+                <button id="sleep-button" class="dock-pill-btn" type="button" title="Timer Tidur">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <span id="sleep-label">Off</span>
+                </button>
+
+                <div class="volume-wrap">
+                    <button id="mute-button" class="dock-btn dock-btn-vol" type="button" title="Bisukan / Nyalakan Suara" aria-label="Volume">
+                        <svg id="icon-vol-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                        </svg>
+                        <svg id="icon-vol-off" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                            <line x1="23" y1="9" x2="17" y2="15"></line>
+                            <line x1="17" y1="9" x2="23" y2="15"></line>
+                        </svg>
+                    </button>
+                    <input id="volume-slider" class="volume-slider" type="range" min="0" max="1" step="0.02" value="1" aria-label="Atur volume">
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
