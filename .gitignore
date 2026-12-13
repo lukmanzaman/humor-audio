@@ -1,0 +1,18 @@
+# File sementara & cache lokal
+*.tmp.png
+*.log
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# File kerja / log lokal yang tidak perlu di-upload
+notegpt.py
+failed_illustrations.json
+failed_items.json
+metadata_source.json
+LANJUT_GENERATE_GAMBAR.md
+generate_illustrations.py
+github_batch_uploader.py
+sejutacerita_sync_hls.py
+oversized_files.json
