@@ -3,8 +3,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // I. KONFIGURASI & KONSTANTA
     // =========================================================================
     const METADATA_FILE = 'metadata_hls.json';
-    // Prefix base URL opsional jika folder content/ & gambar/ diletakkan di CDN terpisah
-    const CONTENT_BASE_URL = '';
+    // Prefix base URL otomatis: lokal ('') saat localhost, raw.githubusercontent.com saat di GitHub Pages
+    const IS_GITHUB_PAGES = /\.github\.io$/i.test(window.location.hostname);
+    const CONTENT_BASE_URL = IS_GITHUB_PAGES
+        ? 'https://raw.githubusercontent.com/lukmanzaman/humor-audio/main/'
+        : '';
 
     const DELAY_BETWEEN_TRACKS_MS = 2000;
     const PAGE_SIZE = 24;
